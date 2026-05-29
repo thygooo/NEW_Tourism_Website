@@ -171,17 +171,6 @@ def _room_field_payload(request):
     amenities = _normalize_amenities(amenities_raw)
     room_type_value = room_type
 
-    if current_availability_raw in (None, ""):
-        current_availability = person_limit
-    else:
-        current_availability = _parse_positive_int(
-            current_availability_raw,
-            field_label="Current availability",
-            minimum=0,
-        )
-        if current_availability > person_limit:
-            raise ValueError("Current availability cannot exceed room capacity.")
-
     if total_rooms_raw in (None, ""):
         total_rooms = 1
     else:
@@ -190,6 +179,17 @@ def _room_field_payload(request):
             field_label="Total rooms",
             minimum=1,
         )
+
+    if current_availability_raw in (None, ""):
+        current_availability = total_rooms
+    else:
+        current_availability = _parse_positive_int(
+            current_availability_raw,
+            field_label="Current availability",
+            minimum=0,
+        )
+        if current_availability > total_rooms:
+            raise ValueError("Current availability cannot exceed total rooms.")
 
     return {
         "room_name": room_name,
@@ -648,7 +648,7 @@ def update_room_ajax(request):
             if uploaded_room_image is not None:
                 room.room_image = uploaded_room_image
 
-            desired_availability = min(payload["current_availability"], payload["person_limit"])
+            desired_availability = min(payload["current_availability"], payload["total_rooms"])
             room.current_availability = desired_availability
             room.save(update_fields=[
                 "room_name",
@@ -1022,8 +1022,12 @@ def owner_reports_analytics(request):
         for value in guide_values
     ]
 
+    company_type_lc = str(getattr(accommodation, "company_type", "") or "").strip().lower()
+    is_attraction_mode = company_type_lc == "attraction"
+
     context = {
         "accommodation": accommodation,
+        "is_attraction_mode": is_attraction_mode,
         "selected_month": selected_month,
         "selected_year": selected_year,
         "month_options": [(i, calendar.month_name[i]) for i in range(1, 13)],

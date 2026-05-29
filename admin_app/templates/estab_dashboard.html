@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Establishment Dashboard</title>
+  <title>{% if is_attraction %}Attraction Dashboard{% else %}Establishment Dashboard{% endif %}</title>
   <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
   <style>
       :root {
@@ -141,8 +141,16 @@
   </style>
 </head>
 <body>
+  <div class="navigation">
+      {% if is_attraction %}
+          {% include 'components/attraction_navigation.html' %}
+      {% else %}
+          {% include 'components/owner_navigation.html' %}
+      {% endif %}
+  </div>
+  <main class="content">
   <div class="container">
-      <h1>Welcome to Establishment Dashboard</h1>
+      <h1>{% if is_attraction %}Welcome to Attraction Dashboard{% else %}Welcome to Establishment Dashboard{% endif %}</h1>
       <p>Logged in as: {{ company_name }}</p>
       
       <div class="dashboard-stats">
@@ -161,8 +169,15 @@
       </div>
       
       <div class="action-buttons">
-          <a href="/accom_app/other-estab/create/" class="button">Create Monthly Summary</a>
-          <a href="#" class="button">View Submissions</a>
+          <a href="/accom_app/other-estab/create/" class="button">
+              {% if is_attraction %}Submit Monthly Visitor Report{% else %}Create Monthly Summary{% endif %}
+          </a>
+          <a href="{% url 'admin_app:owner_reports_review' %}" class="button">
+              {% if is_attraction %}View Visitor Reports{% else %}View Submissions{% endif %}
+          </a>
+          <a href="{% url 'admin_app:owner_edit_accommodation' accom_id=accom_id %}" class="button">
+              {% if is_attraction %}Update Attraction Profile{% else %}Update Establishment Profile{% endif %}
+          </a>
           <a href="{% url 'admin_app:admin_logout' %}" class="button logout-button">Logout</a>
       </div>
       
@@ -207,5 +222,6 @@
           {% endif %}
       </div>
   </div>
+  </main>
 </body>
 </html> 

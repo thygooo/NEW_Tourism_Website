@@ -378,6 +378,13 @@ class OwnerAccommodationEditForm(forms.ModelForm):
             "profile_picture": "Accommodation Photo",
         }
         widgets = {
+            "email_address": forms.EmailInput(
+                attrs={
+                    "placeholder": "official@yourbusiness.com",
+                    "autocomplete": "email",
+                    "inputmode": "email",
+                }
+            ),
             "description": forms.Textarea(attrs={"rows": 4}),
             "accommodation_amenities": forms.Textarea(
                 attrs={

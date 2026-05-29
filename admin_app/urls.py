@@ -24,6 +24,7 @@ urlpatterns = [
     path('owner/room-bookings/<int:room_id>/', views.owner_room_bookings_json, name='owner_room_bookings_json'),
     path('owner/room-bookings/check-in/', views.owner_room_bookings_check_in, name='owner_room_bookings_check_in'),
     path('establishment_dashboard/', views.establishment_summary, name='establishment_dashboard'),
+    path('attraction/dashboard/', views.attraction_dashboard, name='attraction_dashboard'),
     path('map/', views.map_view, name='map'),
     path('tour_calendar/', views.tour_calendar, name='tour_calendar'),
     path('activity-tracker/', views.activity_tracker, name='activity_tracker'),

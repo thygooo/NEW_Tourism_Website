@@ -375,7 +375,7 @@
               <div class="register-links">
                   <p>Don't have an account? <a href="{% url 'admin_app:employee-register' %}">Register as Employee</a></p>
                   <p>No owner account yet? <a href="{% url 'register' %}?owner_signup=1&next={% url 'admin_app:login' %}">Sign up as Accommodation Owner (Hotel/Inn)</a></p>
-                  <p>For attractions/tourist spots, please coordinate with Tourism Office admin/employee encoding.</p>
+                  <p>Managing a tourist attraction? <a href="{% url 'register' %}?attraction_signup=1&next={% url 'admin_app:login' %}">Sign up as Attraction</a></p>
                   <p>Guest access? <a href="{% url 'main-page' %}">Log in as Guest</a></p>
               </div>
           </div>

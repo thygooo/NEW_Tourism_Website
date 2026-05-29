@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owner Monthly Reports</title>
+  <title>{% if is_attraction_mode %}Attraction Monthly Reports{% else %}Owner Monthly Reports{% endif %}</title>
   <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
   <style>
     body {
@@ -245,6 +245,16 @@
       border: 1px solid #e2e8f0;
       background: #f8fafc;
       color: #1e293b;
+    }
+    .owner-report-message.success {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .owner-report-message.error {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
     }
 
     .owner-report-table-wrap {
@@ -632,20 +642,30 @@
 </head>
 <body>
   <aside class="navigation">
-    {% include 'components/owner_navigation.html' %}
+    {% if is_attraction_mode %}
+      {% include 'components/attraction_navigation.html' %}
+    {% else %}
+      {% include 'components/owner_navigation.html' %}
+    {% endif %}
   </aside>
 
   <main class="content">
     <div class="owner-report-content">
     <section class="owner-report-card owner-report-hero">
-      <h1>Tourism Office Monthly Reports</h1>
-      <p>Submit required tourism monitoring data for each accommodation and reporting period.</p>
+      <h1>{% if is_attraction_mode %}Tourism Office Attraction Reports{% else %}Tourism Office Monthly Reports{% endif %}</h1>
+      <p>
+        {% if is_attraction_mode %}
+        Submit required tourism monitoring data for each attraction and reporting period.
+        {% else %}
+        Submit required tourism monitoring data for each accommodation and reporting period.
+        {% endif %}
+      </p>
     </section>
 
     {% if messages %}
     <section class="owner-report-card owner-report-messages" aria-live="polite">
       {% for message in messages %}
-      <div class="owner-report-message">{{ message }}</div>
+      <div class="owner-report-message {% if 'success' in message.tags %}success{% elif 'error' in message.tags or 'warning' in message.tags %}error{% endif %}">{{ message }}</div>
       {% endfor %}
     </section>
     {% endif %}
@@ -663,9 +683,9 @@
         <input type="hidden" id="nationality_breakdown_manual" name="nationality_breakdown_manual" value="0">
         <div class="owner-form-grid">
           <div class="field">
-            <label for="accommodation_id">Accommodation</label>
+            <label for="accommodation_id">{% if is_attraction_mode %}Attraction{% else %}Accommodation{% endif %}</label>
             <select id="accommodation_id" name="accommodation_id" required>
-              <option value="">Select accommodation</option>
+              <option value="">{% if is_attraction_mode %}Select attraction{% else %}Select accommodation{% endif %}</option>
               {% for accom in owner_accommodations %}
                 <option value="{{ accom.accom_id }}">{{ accom.company_name }}</option>
               {% endfor %}
@@ -696,20 +716,24 @@
           </div>
 
           <div class="field">
-            <label for="rooms_used">Rooms Used / Occupied</label>
+            <label for="rooms_used">{% if is_attraction_mode %}Areas Used / Occupied{% else %}Rooms Used / Occupied{% endif %}</label>
             <input id="rooms_used" name="rooms_used" type="number" min="0" value="0">
           </div>
 
           <div class="field field-wide">
-            <label for="room_usage_notes">Room Usage Statistics</label>
-            <textarea id="room_usage_notes" name="room_usage_notes" placeholder="Example: Average occupancy 78%, peak during weekends."></textarea>
+            <label for="room_usage_notes">{% if is_attraction_mode %}Area/Visitor Usage Statistics{% else %}Room Usage Statistics{% endif %}</label>
+            <textarea id="room_usage_notes" name="room_usage_notes" placeholder="{% if is_attraction_mode %}Example: Peak visitor flow during weekends; guided area occupancy was highest in the afternoon.{% else %}Example: Average occupancy 78%, peak during weekends.{% endif %}"></textarea>
           </div>
 
           <div class="field field-full">
-            <label>Room Usage (Tourism Office Required)</label>
+            <label>{% if is_attraction_mode %}Attraction Area Usage (Tourism Office Required){% else %}Room Usage (Tourism Office Required){% endif %}</label>
             <div class="owner-room-usage-grid">
               <div class="owner-room-usage-head">
+                {% if is_attraction_mode %}
+                Report monthly area usage by attraction section, then add specific section/ID rows as needed.
+                {% else %}
                 Report monthly room usage by room type, then add specific room ID rows as needed.
+                {% endif %}
               </div>
               {% for group in owner_accommodation_room_rows %}
                 <div class="room-usage-group" data-accom-id="{{ group.accom_id }}" style="display:none;">
@@ -724,22 +748,22 @@
                         <div>
                           <strong>{{ room.room_name }}</strong>
                           <div class="room-usage-type-meta">
-                            Room IDs/Numbers:
+                            {% if is_attraction_mode %}Section IDs/Names:{% else %}Room IDs/Numbers:{% endif %}
                             {% if room.room_identifiers %}
                               {{ room.room_identifiers }}
                             {% else %}
                               No room IDs encoded yet
                             {% endif %}
-                            | Total Rooms: {{ room.total_rooms|default:1 }}
+                            | Total {% if is_attraction_mode %}Areas{% else %}Rooms{% endif %}: {{ room.total_rooms|default:1 }}
                           </div>
                         </div>
-                        <button type="button" class="owner-report-btn secondary room-usage-add-row">+ Add Room Usage Row</button>
+                        <button type="button" class="owner-report-btn secondary room-usage-add-row">+ Add {% if is_attraction_mode %}Area{% else %}Room{% endif %} Usage Row</button>
                       </div>
                       <table class="owner-room-usage-table">
                         <thead>
                           <tr>
-                            <th>Room ID / Number</th>
-                            <th>Custom Room ID (optional)</th>
+                            <th>{% if is_attraction_mode %}Area ID / Name{% else %}Room ID / Number{% endif %}</th>
+                            <th>Custom {% if is_attraction_mode %}Area{% else %}Room{% endif %} ID (optional)</th>
                             <th>Check-ins</th>
                             <th>Check-outs</th>
                             <th></th>
@@ -784,13 +808,17 @@
                     {% endfor %}
                   {% else %}
                     <div class="owner-room-usage-empty">
+                      {% if is_attraction_mode %}
+                      No mapped areas found for this attraction yet. Add area identifiers, then submit section-level reporting.
+                      {% else %}
                       No rooms found for this accommodation yet. Add rooms first, then submit room-level reporting.
+                      {% endif %}
                     </div>
                   {% endif %}
                 </div>
               {% endfor %}
               <div id="room-usage-empty" class="owner-room-usage-empty">
-                Select an accommodation to show room-level fields.
+                Select a {% if is_attraction_mode %}listing{% else %}accommodation{% endif %} to show {% if is_attraction_mode %}section-level{% else %}room-level{% endif %} fields.
               </div>
             </div>
           </div>
@@ -811,7 +839,7 @@
 
         <div class="owner-report-actions">
           <button class="owner-report-btn primary" type="submit">Save Report</button>
-          <a class="owner-report-btn secondary" href="{% url 'admin_app:owner_hub' %}">Back to Owner Hub</a>
+          <a class="owner-report-btn secondary" href="{% if is_attraction_mode %}{% url 'admin_app:attraction_dashboard' %}{% else %}{% url 'admin_app:owner_hub' %}{% endif %}">Back to {% if is_attraction_mode %}Attraction Dashboard{% else %}Owner Hub{% endif %}</a>
         </div>
       </form>
       </div>
@@ -833,7 +861,7 @@
           <div class="owner-report-history-summary-value">{{ owner_summary.total_checkouts|default:0 }}</div>
         </div>
         <div class="owner-report-history-summary-card">
-          <div class="owner-report-history-summary-label">Rooms Used</div>
+          <div class="owner-report-history-summary-label">{% if is_attraction_mode %}Areas Used{% else %}Rooms Used{% endif %}</div>
           <div class="owner-report-history-summary-value">{{ owner_summary.total_rooms_used|default:0 }}</div>
         </div>
       </div>
@@ -860,9 +888,9 @@
           </select>
         </div>
         <div class="owner-report-history-filter">
-          <label for="room_level">Room-level</label>
+          <label for="room_level">{% if is_attraction_mode %}Section-level{% else %}Room-level{% endif %}</label>
           <select id="room_level" name="room_level">
-            <option value="">All room-level types</option>
+            <option value="">All {% if is_attraction_mode %}section-level{% else %}room-level{% endif %} types</option>
             <option value="detailed" {% if selected_room_level == 'detailed' %}selected{% endif %}>Detailed</option>
             <option value="legacy" {% if selected_room_level == 'legacy' %}selected{% endif %}>Total-only (legacy)</option>
           </select>
@@ -886,20 +914,20 @@
             <div class="owner-report-history-detail">
               <div class="owner-report-history-top">
                 <div><strong>Period:</strong> {{ row.reporting_period|date:"M Y" }}</div>
-                <div><strong>Accommodation:</strong> {{ row.accommodation.company_name }}</div>
+                <div><strong>{% if is_attraction_mode %}Attraction{% else %}Accommodation{% endif %}:</strong> {{ row.accommodation.company_name }}</div>
                 <div><strong>Reviewed By:</strong> {% if row.reviewed_by %}{{ row.reviewed_by.first_name }} {{ row.reviewed_by.last_name }}{% else %}-{% endif %}</div>
                 <div><strong>Updated:</strong> {{ row.updated_at|date:"M d, Y" }}</div>
               </div>
               <div class="owner-report-history-kpis">
                 <div class="owner-report-history-kpi"><div class="k-label">Check-ins</div><div class="k-value">{{ row.guests_checked_in }}</div></div>
                 <div class="owner-report-history-kpi"><div class="k-label">Check-outs</div><div class="k-value">{{ row.guests_checked_out }}</div></div>
-                <div class="owner-report-history-kpi"><div class="k-label">Rooms Used</div><div class="k-value">{{ row.rooms_used }}</div></div>
+                <div class="owner-report-history-kpi"><div class="k-label">{% if is_attraction_mode %}Areas Used{% else %}Rooms Used{% endif %}</div><div class="k-value">{{ row.rooms_used }}</div></div>
               </div>
               <div class="owner-report-history-grid">
                 <div class="owner-report-history-box">
-                  <h4>Room Usage Detail</h4>
-                  <p>{% if row.room_usage_rows.all %}{% regroup row.room_usage_rows.all by room_name_snapshot as usage_groups %}{% for group in usage_groups %}{{ group.grouper }} (Total rooms: {{ group.list.0.total_rooms_snapshot|default:1 }})
-{% for usage in group.list %}- Room {{ usage.selected_room_identifier|default:"Not specified" }}: {{ usage.check_ins }} in / {{ usage.check_outs }} out
+                  <h4>{% if is_attraction_mode %}Area Usage Detail{% else %}Room Usage Detail{% endif %}</h4>
+                  <p>{% if row.room_usage_rows.all %}{% regroup row.room_usage_rows.all by room_name_snapshot as usage_groups %}{% for group in usage_groups %}{{ group.grouper }} (Total {% if is_attraction_mode %}areas{% else %}rooms{% endif %}: {{ group.list.0.total_rooms_snapshot|default:1 }})
+{% for usage in group.list %}- {% if is_attraction_mode %}Area{% else %}Room{% endif %} {{ usage.selected_room_identifier|default:"Not specified" }}: {{ usage.check_ins }} in / {{ usage.check_outs }} out
 {% endfor %}{% if not forloop.last %}
 {% endif %}{% endfor %}{% else %}-{% endif %}</p>
                 </div>

@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owner Reports & Analytics</title>
+  <title>{% if is_attraction_mode %}Attraction Reports & Analytics{% else %}Owner Reports & Analytics{% endif %}</title>
   <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
   <style>
     :root {
@@ -424,7 +424,11 @@
 <body>
   <div class="dashboard-container">
     <div class="navigation">
-      {% include 'components/owner_navigation.html' %}
+      {% if is_attraction_mode %}
+        {% include 'components/attraction_navigation.html' %}
+      {% else %}
+        {% include 'components/owner_navigation.html' %}
+      {% endif %}
     </div>
 
     <main class="content">
@@ -470,9 +474,9 @@
             <div class="sub">total nights stayed</div>
           </div>
           <div class="card rooms">
-            <h4>Rooms Occupied</h4>
+            <h4>{% if is_attraction_mode %}Areas Occupied{% else %}Rooms Occupied{% endif %}</h4>
             <div class="value">{{ rooms_occupied }}</div>
-            <div class="sub">out of {{ room_count }} rooms</div>
+            <div class="sub">out of {{ room_count }} {% if is_attraction_mode %}areas{% else %}rooms{% endif %}</div>
           </div>
           <div class="card rate">
             <h4>Occupancy Rate</h4>
@@ -483,7 +487,7 @@
 
         <section class="section">
           <div class="section-head">
-            <h3>Monthly Occupancy Trend</h3>
+            <h3>{% if is_attraction_mode %}Monthly Visitor/Area Trend{% else %}Monthly Occupancy Trend{% endif %}</h3>
             <span class="section-meta">{{ selected_trend_window }}-month window</span>
           </div>
           <div class="trend-head">
@@ -497,7 +501,7 @@
             <div class="mini-tabs">
               <a class="mini-tab {% if selected_trend_metric == 'guests' %}active{% endif %}" href="?month={{ selected_month }}&year={{ selected_year }}&trend_window={{ selected_trend_window }}&trend_metric=guests">Guests</a>
               <a class="mini-tab {% if selected_trend_metric == 'nights' %}active{% endif %}" href="?month={{ selected_month }}&year={{ selected_year }}&trend_window={{ selected_trend_window }}&trend_metric=nights">Nights</a>
-              <a class="mini-tab {% if selected_trend_metric == 'rooms' %}active{% endif %}" href="?month={{ selected_month }}&year={{ selected_year }}&trend_window={{ selected_trend_window }}&trend_metric=rooms">Rooms</a>
+              <a class="mini-tab {% if selected_trend_metric == 'rooms' %}active{% endif %}" href="?month={{ selected_month }}&year={{ selected_year }}&trend_window={{ selected_trend_window }}&trend_metric=rooms">{% if is_attraction_mode %}Areas{% else %}Rooms{% endif %}</a>
               <a class="mini-tab {% if selected_trend_metric == 'all' %}active{% endif %}" href="?month={{ selected_month }}&year={{ selected_year }}&trend_window={{ selected_trend_window }}&trend_metric=all">All</a>
             </div>
             <div class="trend-legend">
@@ -508,7 +512,7 @@
                 <span class="legend-chip"><i class="dot nights"></i>Guest Nights</span>
               {% endif %}
               {% if selected_trend_metric == 'all' or selected_trend_metric == 'rooms' %}
-                <span class="legend-chip"><i class="dot rooms"></i>Rooms Occupied</span>
+                <span class="legend-chip"><i class="dot rooms"></i>{% if is_attraction_mode %}Areas Occupied{% else %}Rooms Occupied{% endif %}</span>
               {% endif %}
             </div>
           </div>
@@ -540,7 +544,7 @@
                       <span>Guest Nights: {{ nights }}</span>
                     {% endif %}
                     {% if selected_trend_metric == 'all' or selected_trend_metric == 'rooms' %}
-                      <span>Rooms: {{ rooms }}</span>
+                      <span>{% if is_attraction_mode %}Areas{% else %}Rooms{% endif %}: {{ rooms }}</span>
                     {% endif %}
                   </div>
                 </div>
@@ -593,14 +597,14 @@
 
         <section class="section">
           <div class="section-head">
-            <h3>Daily Room Occupancy - {{ first_day|date:"F Y" }}</h3>
-            <span class="section-meta">Daily occupied rooms</span>
+            <h3>{% if is_attraction_mode %}Daily Area Occupancy{% else %}Daily Room Occupancy{% endif %} - {{ first_day|date:"F Y" }}</h3>
+            <span class="section-meta">Daily occupied {% if is_attraction_mode %}areas{% else %}rooms{% endif %}</span>
           </div>
-          <div class="daily-legend"><span class="dot rooms"></span>Rooms Occupied</div>
+          <div class="daily-legend"><span class="dot rooms"></span>{% if is_attraction_mode %}Areas Occupied{% else %}Rooms Occupied{% endif %}</div>
           <div class="daily-chart">
             <div class="daily-layout">
               <div class="daily-y">
-                <div class="daily-y-title">Number of Rooms</div>
+                <div class="daily-y-title">Number of {% if is_attraction_mode %}Areas{% else %}Rooms{% endif %}</div>
                 {% for guide in daily_guides %}
                   <span>{{ guide.label }}</span>
                 {% endfor %}
@@ -608,7 +612,7 @@
               <div class="daily-plot">
                 <div class="daily-bars">
                   {% for day, val in daily_rows %}
-                    <div class="daily-item" title="Day {{ day }}: {{ val }} rooms">
+                    <div class="daily-item" title="Day {{ day }}: {{ val }} {% if is_attraction_mode %}areas{% else %}rooms{% endif %}">
                       <div class="daily-col" style="height:{% widthratio val chart_y_max 190 %}px;"></div>
                       <div class="daily-day">{{ day }}</div>
                     </div>
@@ -619,7 +623,7 @@
             <div class="daily-x-title">Day of {{ first_day|date:"F" }}</div>
           </div>
           {% if not total_checkins %}
-            <div class="empty-note">No confirmed accommodation bookings in the selected period yet.</div>
+            <div class="empty-note">No confirmed {% if is_attraction_mode %}attraction{% else %}accommodation{% endif %} bookings in the selected period yet.</div>
           {% endif %}
         </section>
       </div>

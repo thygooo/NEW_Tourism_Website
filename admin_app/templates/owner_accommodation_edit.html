@@ -158,6 +158,7 @@
           <div class="field">
             <label for="{{ form.email_address.id_for_label }}">Contact Email</label>
             {{ form.email_address }}
+            <div class="help">Use your official business email address for formal owner communications and report notices.</div>
             {% for error in form.email_address.errors %}<div class="error-text">{{ error }}</div>{% endfor %}
           </div>
           <div class="field">

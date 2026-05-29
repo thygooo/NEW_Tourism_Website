@@ -771,15 +771,17 @@ def login(request):
 
                     auth_login(request, owner_user)
 
-                    # Set session info for accommodation accounts.
-                    # Check company type to determine if it's an establishment account
-                    if accom.company_type.lower() == "establishment":
+                    # Set session info for attraction/establishment accounts.
+                    company_type_lc = (accom.company_type or "").strip().lower()
+                    if company_type_lc in {"establishment", "attraction"}:
                         request.session['user_type'] = 'establishment'
                         request.session['accom_id'] = accom.accom_id
                         request.session['company_name'] = accom.company_name
                         request.session['company_type'] = accom.company_type
 
-                        # Redirect to the establishment dashboard
+                        # Route attraction accounts to their dedicated dashboard.
+                        if company_type_lc == "attraction":
+                            return redirect('admin_app:attraction_dashboard')
                         return redirect('admin_app:establishment_dashboard')
                     else:
                         # Set session info for regular accommodation accounts
@@ -1153,6 +1155,9 @@ def owner_report_submit(request):
             "(e.g., JP 0, KR 0, US 0)."
         )
 
+    current_company_type = str(request.session.get("company_type") or "").strip().lower()
+    is_attraction_mode = current_company_type == "attraction"
+
     owner_accommodations_qs = Accomodation.objects.filter(
         owner=request.user,
         approval_status="accepted",
@@ -1393,6 +1398,7 @@ def owner_report_submit(request):
         request,
         "owner_report_submit.html",
         {
+            "is_attraction_mode": is_attraction_mode,
             "owner_accommodations": owner_accommodations,
             "owner_accommodation_room_rows": owner_accommodation_room_rows,
             "report_rows": report_rows,
@@ -1998,7 +2004,8 @@ def employee_dashboard(request):
     def _growth(current, previous):
         if previous == 0:
             return 100.0 if current > 0 else 0.0
-        return ((current - previous) / previous) * 100.0
+        raw = ((current - previous) / previous) * 100.0
+        return max(-100.0, min(100.0, raw))
 
     def _growth_width(value):
         magnitude = abs(float(value))
@@ -2079,7 +2086,7 @@ def employee_dashboard(request):
             ).get('total') or 0
         )
         if previous > 0:
-            growth = round(((current - previous) / previous) * 100, 1)
+            growth = round(max(-100.0, min(100.0, ((current - previous) / previous) * 100)), 1)
             forecast = max(0, int(round(current * (1 + (growth / 100.0)))))
         else:
             growth = 100.0 if current > 0 else 0.0
@@ -2602,7 +2609,8 @@ def admin_dashboard(request):
     def _growth(current, previous):
         if previous == 0:
             return 100.0 if current > 0 else 0.0
-        return ((current - previous) / previous) * 100.0
+        raw = ((current - previous) / previous) * 100.0
+        return max(-100.0, min(100.0, raw))
 
     # Previous period references for growth
     now = timezone.now()
@@ -2725,7 +2733,16 @@ def admin_dashboard(request):
             ),
         )
         if int(sched.slots_booked or 0) > 0:
-            monthly_growth_pct = round(((forecast_next_month - int(sched.slots_booked or 0)) / int(sched.slots_booked or 0)) * 100, 1)
+            monthly_growth_pct = round(
+                max(
+                    -100.0,
+                    min(
+                        100.0,
+                        ((forecast_next_month - int(sched.slots_booked or 0)) / int(sched.slots_booked or 0)) * 100,
+                    ),
+                ),
+                1,
+            )
         else:
             monthly_growth_pct = 0.0
         yearly_growth_pct = round(monthly_growth_pct * 3, 1)
@@ -2776,7 +2793,10 @@ def admin_dashboard(request):
 
         forecast_next_month = int(row['forecast_next_month'] or booked_slots)
         if booked_slots > 0:
-            monthly_growth_pct = round(((forecast_next_month - booked_slots) / booked_slots) * 100, 1)
+            monthly_growth_pct = round(
+                max(-100.0, min(100.0, ((forecast_next_month - booked_slots) / booked_slots) * 100)),
+                1,
+            )
         else:
             monthly_growth_pct = 0.0
         yearly_growth_pct = round((row['yearly_growth_total'] / max(1, row['count'])), 1)
@@ -3285,10 +3305,16 @@ def establishment_summary(request):
     except Accomodation.DoesNotExist:
         return redirect('admin_app:login')
 
-    is_hotel = (accom.company_type or "").lower() == "hotel"
+    company_type_lc = (accom.company_type or "").lower()
+    is_hotel = company_type_lc == "hotel"
+    is_attraction = company_type_lc == "attraction"
     context = {
         'username': accom.company_name or accom.email_address,
+        'company_name': accom.company_name or accom.email_address,
+        'accom_id': accom.accom_id,
+        'company_type': accom.company_type,
         'is_hotel': is_hotel,
+        'is_attraction': is_attraction,
         'submissions_count': 0,
         'pending_forms': 0,
         'completed_forms': 0,
@@ -3303,6 +3329,20 @@ def establishment_summary(request):
         )
 
     return render(request, 'estab_dashboard.html', context)
+
+
+def attraction_dashboard(request):
+    if request.session.get('user_type') != 'establishment' or not request.session.get('accom_id'):
+        return redirect('admin_app:login')
+    try:
+        accom = Accomodation.objects.get(accom_id=request.session.get('accom_id'))
+    except Accomodation.DoesNotExist:
+        return redirect('admin_app:login')
+
+    if (accom.company_type or "").strip().lower() != "attraction":
+        return redirect('admin_app:establishment_dashboard')
+
+    return establishment_summary(request)
 
 
 @admin_required

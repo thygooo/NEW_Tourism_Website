@@ -404,7 +404,7 @@
     <div class="page-header">
         <h1>Room Management</h1>
         <p>Manage room inventory, pricing, and room guest registration entries.</p>
-        <p><small>Schema enforcement: room name/type required, capacity >= 1, price > 0, availability between 0 and capacity.</small></p>
+        <p><small>Schema enforcement: room name/type required, capacity >= 1, price > 0, availability between 0 and total rooms.</small></p>
     </div>
     <div class="panel">
     <div class="rooms-header">
@@ -497,7 +497,7 @@
                 </select>
                 <br>
                 <label for="addCurrentAvailability">Current Availability:</label><br>
-                <input type="number" id="addCurrentAvailability" name="current_availability" min="0" placeholder="Defaults to capacity">
+                <input type="number" id="addCurrentAvailability" name="current_availability" min="0" placeholder="Defaults to total rooms">
                 <br>
                 <label for="roomAmenities">Amenities (comma-separated):</label><br>
                 <input type="text" id="roomAmenities" name="amenities" placeholder="WiFi, Aircon, Parking">
@@ -743,8 +743,8 @@
                 showToast("Price per night must be greater than 0.", "error");
                 return false;
             }
-            if (currentAvailability !== "" && parseInt(currentAvailability, 10) > parseInt(personLimit, 10)) {
-                showToast("Current availability cannot exceed capacity.", "error");
+            if (currentAvailability !== "" && parseInt(currentAvailability, 10) > parseInt(totalRooms, 10)) {
+                showToast("Current availability cannot exceed total rooms.", "error");
                 return false;
             }
 
@@ -909,8 +909,8 @@
                 showToast("Price per night must be greater than 0.", "error");
                 return false;
             }
-            if (parseInt(currentAvailability || "0", 10) > parseInt(capacity || "0", 10)) {
-                showToast("Current availability cannot exceed capacity.", "error");
+            if (parseInt(currentAvailability || "0", 10) > parseInt(totalRooms || "0", 10)) {
+                showToast("Current availability cannot exceed total rooms.", "error");
                 return false;
             }
 

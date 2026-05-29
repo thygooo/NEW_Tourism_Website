@@ -1504,6 +1504,8 @@ def guest_notifications(request):
 def register(request):
     next_url = str(request.GET.get("next") or request.POST.get("next") or "").strip()
     owner_signup_intent = str(request.GET.get("owner_signup") or "").strip() == "1"
+    attraction_signup_intent = str(request.GET.get("attraction_signup") or "").strip() == "1"
+    is_partner_signup_intent = owner_signup_intent or attraction_signup_intent
 
     if request.method == 'POST':
         recaptcha_ok, recaptcha_error = _verify_recaptcha_response(request)
@@ -1532,12 +1534,14 @@ def register(request):
 
                 register_as_owner_requested = bool(form.cleaned_data.get("register_as_accommodation_owner"))
                 owner_signup_intent_post = str(request.POST.get("owner_signup_intent") or "").strip() == "1"
+                attraction_signup_intent_post = str(request.POST.get("attraction_signup_intent") or "").strip() == "1"
+                partner_signup_intent_post = owner_signup_intent_post or attraction_signup_intent_post
                 # Safety guard: owner registration requires BOTH
                 # 1) explicit owner checkbox/flag and
                 # 2) explicit owner-signup intent from the owner flow.
                 # This prevents normal guest registrations from being accidentally
                 # routed into accommodation-owner approval.
-                register_as_owner = register_as_owner_requested and owner_signup_intent_post
+                register_as_owner = register_as_owner_requested and partner_signup_intent_post
                 requested_next = str(request.POST.get("next") or request.GET.get("next") or "").strip()
                 redirect_url = ""
                 if register_as_owner:
@@ -1548,7 +1552,10 @@ def register(request):
                     guest.groups.add(pending_group)
                     notify_admins(
                         title="New owner registration pending",
-                        message=f"{guest.first_name} {guest.last_name} requested accommodation-owner access.",
+                        message=(
+                            f"{guest.first_name} {guest.last_name} requested "
+                            f"{'attraction' if attraction_signup_intent_post else 'accommodation-owner'} access."
+                        ),
                         notification_type="approval",
                         url=reverse("admin_app:pending_accommodation_owners"),
                         dedupe_key=f"owner-registration-{guest.pk}",
@@ -1556,7 +1563,11 @@ def register(request):
                     create_notification(
                         recipient_guest=guest,
                         title="Owner registration submitted",
-                        message="Your accommodation-owner account request is pending admin approval.",
+                        message=(
+                            "Your attraction account request is pending admin approval."
+                            if attraction_signup_intent_post
+                            else "Your accommodation-owner account request is pending admin approval."
+                        ),
                         notification_type="approval",
                         url=reverse("admin_app:login"),
                         dedupe_key=f"owner-registration-submitted-{guest.pk}",
@@ -1615,6 +1626,8 @@ def register(request):
             'form': form,
             'next_url': next_url,
             'owner_signup_intent': owner_signup_intent,
+            'attraction_signup_intent': attraction_signup_intent,
+            'is_partner_signup_intent': is_partner_signup_intent,
         },
     )
 
